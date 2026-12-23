@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Boss Run Trainer</title>
+<meta name="description" content="Boss Run üben: allein, mit Bot oder zu zweit online."><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src wss://0.peerjs.com; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Ccircle cx='5' cy='5' r='5' fill='%23a78bff'/%3E%3C/svg%3E">
+<style>
+body{background:#111;color:#ddd;font:15px system-ui;margin:0;padding:14px;display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+canvas{border:1px solid #444;width:min(100%,calc((100vh - 32px)*1.222));max-width:1000px;flex:1 1 460px;min-width:0;cursor:none;touch-action:none}
+aside{flex:0 0 230px;display:grid;gap:12px}h1{font-size:19px;margin:0}label{display:flex;gap:8px;align-items:center;cursor:pointer}
+select,button,input[type=text]{font:inherit;color:#fff;background:#262626;border:1px solid #555;border-radius:6px;padding:8px;min-width:0;box-sizing:border-box;width:100%}button{cursor:pointer}button:hover{background:#333}
+#boss{background:#5b3fc4;font-weight:bold}.col{display:grid;gap:6px}.box{border:1px solid #444;border-radius:8px;padding:10px}input{accent-color:#a78bff}#roomCode{font:bold 26px ui-monospace,monospace;letter-spacing:4px;color:#3df;user-select:all}
+#code{text-transform:uppercase;letter-spacing:3px}#netMsg{color:#fd7;min-height:1.3em}pre{margin:0;font:13px system-ui;color:#aaa;white-space:pre-wrap}small{color:#999;line-height:1.5}a{color:#a78bff}[hidden]{display:none!important}
+</style></head><body><canvas id="c" width="660" height="540"></canvas>
+<aside><h1>Boss Run Trainer</h1>
+<div class="col"><span>Modus</span><select id="mode"><option value="1">Solo</option><option value="2">Duo mit Bot</option><option value="3">Duo online</option></select></div>
+<div class="col" id="partner" hidden><span>Partner</span><select id="skill"><option value="10">Normal</option><option value="4">Stark</option></select><small>Blau = Partner. Roter Ring = wird gejagt. Der andere macht im Kreis Schaden.</small></div>
+<div class="col box" id="net" hidden>
+<div class="col" id="lobby"><button id="mk">Raum erstellen</button><small>oder Code vom Partner:</small><input type="text" id="code" maxlength="6" placeholder="CODE" autocomplete="off" aria-label="Raum-Code"><button id="join">Beitreten</button></div>
+<div class="col" id="room" hidden><span>Dein Raum-Code</span><span id="roomCode"></span><button id="copy">Link kopieren</button></div>
+<span id="netMsg" role="status"></span><button id="leave" hidden>Verbindung trennen</button>
+<small>Eure Browser verbinden sich direkt, dabei kann dein Partner technisch deine IP-Adresse sehen. Zum Finden werden PeerJS und ein Google-Server benutzt. Spiel nur mit Leuten, die du kennst.</small></div>
+<div class="col"><span>Start bei</span><select id="boss"></select></div>
+<div class="col"><span>Tempo: <b id="speedV">100 %</b></span><input id="speed" type="range" min="20" max="100" step="5" value="100" aria-label="Tempo"></div>
+<label><input type="checkbox" id="only">Nur diesen Boss üben</label>
+<label><input type="checkbox" id="paths">Flugbahnen und Laser-Weg</label>
+<label><input type="checkbox" id="tip">Ausweich-Tipp (Pfeil)</label>
+<label><input type="checkbox" id="god">Unsterblich</label>
+<button id="new">Neuer Lauf</button><button id="same">Gleicher Lauf nochmal</button>
+<div class="col"><b>Deine Bestwerte</b><pre id="best"></pre><small>Zählt nur bei 100 % Tempo und ohne Unsterblich.</small></div>
+<small>Maus = ausweichen<br>Leertaste = neuer Lauf<br>R = gleicher Lauf<br>P = Pause (nicht online)</small>
+<small>Inoffizielles Übungsprojekt. Das Spiel ist <a href="https://playiqmaxxing.com/" rel="noopener">IQMAXXING</a> von jinjomaxx.</small></aside>
+<script>/*SIM*/</script><script>/*BOSS*/</script><script>/*PLANNER*/</script><script>/*NET*/</script><script>/*TRAINER*/</script></body></html>
