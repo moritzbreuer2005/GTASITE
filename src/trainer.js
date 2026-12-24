@@ -49,7 +49,7 @@ function start(same) {
   G.start({ seed, k0: startK - 1, n: duo ? 2 : 1, dly: 8, xs: [mouse.x, FW - 90], ys: [mouse.y, 90] });
   state = 'play';
 }
-function reset() { hits = 0; lastHit = -9; cause = ''; flash = 0; tip = null; inZ = 0; fight = 0; again = 0; acc = 0; assisted = false; bt = null; myDeath = ''; waitT = 0; place10 = 0; combo = 0; comboT = -9; Slow.reset(); Rec.clear(); Ghost.start(daily()); Fx.clear(); Sfx.play('start'); board(); }
+function reset() { hits = 0; lastHit = -9; cause = ''; flash = 0; tip = null; inZ = 0; fight = 0; again = 0; acc = 0; assisted = false; bt = null; myDeath = ''; waitT = 0; place10 = 0; World.back = 0; combo = 0; comboT = -9; Slow.reset(); Rec.clear(); Ghost.start(daily()); Fx.clear(); Sfx.play('start'); board(); }
 /* ── Online-Duo ── */
 const int = (v, a, b) => Math.max(a, Math.min(b, Math.round(+v) || a));
 function hostStart(same) {
@@ -105,15 +105,16 @@ $('leave').onclick = () => { Net.leave(); Net.on.close(''); };
 $('copy').onclick = async () => { const l = location.href.split('#')[0] + '#raum=' + Net.code; try { await navigator.clipboard.writeText(l); say('Link kopiert. Schick ihn deinem Partner.'); } catch (e) { say('Kopieren ging nicht. Schick einfach den Code.'); } };
 function over() {
   state = 'over'; const r = (E || G).result();
-  if (!assisted) place10 = Board.add(boardId(runBoost), startK, r.score, Math.round(r.time), E ? foeName : '', runDay);
+  World.back = 0; if (!assisted) place10 = Board.add(boardId(runBoost), startK, r.score, Math.round(r.time), E ? foeName : '', runDay);
   if (!training()) Stats.run(r.time, r.players[me].perfects); Stats.render($('stats')); $('replay').disabled = !Rec.ready; $('share').hidden = !daily();
   if (place10 === 1) Sfx.play('record'); if (!assisted && World.on) report([boardId(runBoost), startK, r.score, Math.round(r.time), E ? foeName : '', runDay, daily() ? Ghost.text() : null]); board();
 }
 const fmt = (s) => 'Boss ' + (Math.floor(s / 1000) + 1) + ' \u00b7 ' + Math.floor((s % 1000) / 10) + ' %';
-function board() { const m = mode(), k = daily() ? 1 : +$('boss').value, bo = boostOn(), n = ['Solo', 'Duo mit Bot', 'Duo online', 'Tageslauf ' + dayText(today()), 'Laser-Training'][m - 1];
+function board() { const m = mode(), k = daily() ? 1 : +$('boss').value, bo = boostOn(), n = ['Solo', 'Duo mit Bot', 'Duo online', 'Tageslauf' + (World.show ? '' : ' ' + dayText(today())), 'Laser-Training'][m - 1];
   $('boardFor').textContent = n + (daily() ? '' : ' \u00b7 Start bei Boss ' + k + (bo ? ' \u00b7 mit PERFECT-Boost' : ' \u00b7 echte Regeln')); $('who').hidden = !World.on; for (const b of document.querySelectorAll('[data-who]')) b.setAttribute('aria-pressed', (b.dataset.who === 'all') === World.show);
   if (World.show) World.render($('lb'), boardId(bo), k); else { World.stop(); Board.render($('lb'), boardId(bo), k, place10); $('boardMsg').textContent = 'Die besten 10 auf diesem Ger\u00e4t. Z\u00e4hlt nur bei 100 % Tempo und ohne Unsterblich.'; } $('share').hidden = !(daily() && Board.list(4, 1).length);
-  $('winner').hidden = !(daily() && World.on); $('ghostRow').hidden = !(daily() && World.on); if (daily() && World.on) { World.winner($('winner')); Ghost.load(); } }
+  $('nav').hidden = !World.show; $('span').textContent = World.show ? World.span(m) : ''; $('older').disabled = World.first(m); $('newer').disabled = World.back === 0; World.winner($('winner'), boardId(bo), k);
+  $('ghostRow').hidden = !(daily() && World.on); if (daily() && World.on) Ghost.load(); }
 function replay() { if (state !== 'over' || !Rec.start()) return; Fx.clear(); state = 'replay'; }
 function place(e) { const r = cv.getBoundingClientRect(); mouse.x = Math.max(0, Math.min(FW, (e.clientX - r.left) * FW / r.width)); mouse.y = Math.max(0, Math.min(FH, (e.clientY - r.top) * FH / r.height)); }
 addEventListener('pointermove', place);
@@ -124,7 +125,7 @@ $('new').onclick = () => start(false); $('same').onclick = () => start(true);
 for (const el of document.querySelectorAll('select,input,button')) el.addEventListener('change', () => el.blur());
 for (const el of document.querySelectorAll('button')) el.addEventListener('click', () => el.blur());
 $('speed').oninput = () => { $('speedV').textContent = $('speed').value + ' %'; };
-$('mode').addEventListener('change', () => { $('partner').hidden = $('mode').value !== '2'; $('net').hidden = !isOnline(); $('sets').hidden = daily(); $('dayInfo').hidden = !daily(); $('laserInfo').hidden = !laserOnly(); if (!isOnline() && (Net.up || Net.code)) { Net.leave(); Net.on.close(''); } E = null; G = null; me = 0; dead = ''; state = 'ready'; place10 = 0; board(); });
+$('mode').addEventListener('change', () => { $('partner').hidden = $('mode').value !== '2'; $('net').hidden = !isOnline(); $('sets').hidden = daily(); $('dayInfo').hidden = !daily(); $('laserInfo').hidden = !laserOnly(); if (!isOnline() && (Net.up || Net.code)) { Net.leave(); Net.on.close(''); } E = null; G = null; me = 0; dead = ''; state = 'ready'; place10 = 0; World.back = 0; board(); });
 $('boss').addEventListener('change', () => { place10 = 0; board(); if (isOnline()) return; if (state !== 'play') { state = 'ready'; G = null; } else start(false); });
 function step() {
   if (tempo() < 100) assisted = true;
@@ -151,7 +152,7 @@ for (const b of document.querySelectorAll('[data-mode]')) b.addEventListener('cl
 $('mode').addEventListener('change', showMode); showMode();
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => Sfx.wake(), true);
 $('ton').checked = Sfx.on; $('vol').value = Math.round(Sfx.vol * 100); $('ton').addEventListener('change', () => { Sfx.on = $('ton').checked; }); $('vol').oninput = () => { Sfx.vol = $('vol').value / 100; }; $('vol').addEventListener('change', () => Sfx.play('perfect'));
-$('boost').addEventListener('change', () => { place10 = 0; board(); }); $('replay').onclick = replay; for (const b of document.querySelectorAll('[data-who]')) b.addEventListener('click', () => { World.show = b.dataset.who === 'all'; board(); });
+$('boost').addEventListener('change', () => { place10 = 0; board(); }); $('replay').onclick = replay; $('older').onclick = () => { if (!World.first(mode())) World.back++; board(); }; $('newer').onclick = () => { World.back--; board(); }; for (const b of document.querySelectorAll('[data-who]')) b.addEventListener('click', () => { World.show = b.dataset.who === 'all'; board(); });
 if (World.on) $('nameInfo').textContent = 'Der Name geh\u00f6rt dann nur dir und steht \u00f6ffentlich im Leaderboard. Nimm einen Spitznamen, nicht deinen echten Namen.';
 $('share').onclick = async () => { const e = Board.list(4, 1)[0]; if (!e) return; const s = 'Boss Run \u00b7 Tageslauf ' + dayText(today()) + '\n' + e.n + ': ' + fmt(e.s) + ' in ' + e.sec + ' s\nSchaffst du mehr? https://wantedlevel.news'; let ok = true; try { await navigator.clipboard.writeText(s); } catch (x) { ok = false; } $('shareT').textContent = ok ? 'Kopiert' : 'Ging nicht'; $('share').classList.toggle('ok', ok); setTimeout(() => { $('shareT').textContent = 'Ergebnis teilen'; $('share').classList.remove('ok'); }, 1800); };
 $('nameOk').onclick = saveName; $('nameCh').onclick = () => openName(false); showName();
