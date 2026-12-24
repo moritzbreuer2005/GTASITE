@@ -5,3 +5,7 @@
 - Bauen: `python build.py`, Ergebnis ist `public/index.html` (eine einzige Datei)
 - `src/sim.js`, `src/boss.js`: Spielregeln vom Originalspiel, `src/trainer.js`: Oberfläche und Online-Duo, `src/net.js`: Verbindung, `src/planner.js`: Bot
 - Online-Duo: Die Browser verbinden sich direkt (WebRTC). Zum Finden dient der öffentliche PeerJS-Server, es gibt keinen eigenen Server.
+
+## Öffentliches Leaderboard
+
+Liegt in einer Supabase-Datenbank (`boss-run-leaderboard`). Aufbau: `db/leaderboard.sql`. `db/config.json` enthält nur Adresse und öffentlichen Schlüssel; beide stehen auch im Browser und sind kein Geheimnis. Den geheimen Schlüssel (`sb_secret_…`) nie hier ablegen. Leere Adresse = Leaderboard nur auf dem Gerät.
