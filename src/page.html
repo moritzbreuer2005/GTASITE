@@ -7,38 +7,48 @@
 *{box-sizing:border-box}
 body{background:#0a0a0a;color:#eee;font:14px/1.5 Bahnschrift,"DIN Alternate","Segoe UI",system-ui,sans-serif;letter-spacing:.04em;margin:0 auto;padding:18px 20px 28px;max-width:1220px}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin-bottom:16px}h1{font-size:22px;font-weight:700;letter-spacing:.2em;margin:0}h1 b{color:var(--v)}
-header span{color:var(--dim);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.tw{margin-left:auto;color:#ddd;font-weight:700;font-size:14px;letter-spacing:.06em;text-decoration:none;border-bottom:2px solid var(--v);padding-bottom:2px}.tw:hover{color:var(--v)}
 main{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
-canvas{border:1px solid #3a3a3a;flex:1 1 460px;width:100%;min-width:0;max-width:min(920px,calc((100vh - 100px)*1.222));cursor:none;touch-action:none}
+section{flex:1 1 460px;min-width:0;max-width:min(920px,calc((100vh - 100px)*1.222))}canvas{display:block;border:1px solid #3a3a3a;width:100%;aspect-ratio:11/9;cursor:none;touch-action:none}
+.lbox{margin-top:18px}.lhead{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:7px}h2{font-size:16px;letter-spacing:.2em;text-transform:uppercase;margin:0}.lhead span{color:var(--dim);font-size:12px;letter-spacing:.08em}
+ol{list-style:none;margin:0 0 8px;padding:0}li{display:grid;grid-template-columns:26px minmax(0,1fr) auto 52px 48px;gap:10px;padding:7px 4px;border-bottom:1px solid #1a1a1a;font-variant-numeric:tabular-nums}.pl,.tm,.dt{color:var(--dim)}.tm,.dt{text-align:right}.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sc{font-weight:700}li:nth-child(1) .pl{color:#ffd23e}li:nth-child(2) .pl{color:#d0d4dc}li:nth-child(3) .pl{color:#e0965a}.neu{background:rgba(167,139,255,.16)}
 aside{flex:0 0 240px;display:grid;gap:14px}.col{display:grid;gap:7px}.cap{color:var(--dim);font-size:11px;letter-spacing:.2em;text-transform:uppercase}
 button,select,input[type=text]{font:inherit;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--k,#eee);background:transparent;border:1px solid var(--k,#555);border-radius:0;padding:9px 10px;width:100%;min-width:0}
 button{cursor:pointer;font-size:13px}button:hover{background:color-mix(in srgb,var(--k,#eee) 14%,transparent)}
 button[aria-pressed=true]{background:var(--k);color:#0a0a0a}:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.solo{--k:var(--v)}.bot{--k:var(--c)}.duo{--k:var(--g)}.red{--k:var(--r)}
+.solo{--k:var(--v)}.bot{--k:var(--c)}.duo{--k:var(--g)}.red{--k:var(--r)}.day{--k:#ffc83d}.las{--k:#ff5cf0}button:disabled{opacity:.35;cursor:default}#sets{display:grid;gap:12px}#share{display:inline-flex;align-items:center;gap:7px;width:auto;margin-left:auto;padding:5px 11px;border:0;border-radius:99px;background:#ffc83d;color:#111;font-size:12px;letter-spacing:.04em;text-transform:none;white-space:nowrap}#share span{color:inherit;letter-spacing:inherit}#share:hover{background:#ffd976}#share.ok{background:var(--g)}
+.st{display:grid;grid-template-columns:1fr auto;gap:3px 10px;padding:8px 4px}.st>i{grid-column:1/3;height:5px;background:#1d1d1d}.st i i{display:block;height:100%;background:var(--r)}.leer{color:var(--dim);margin:8px 4px}
+dialog{background:#101010;color:#eee;border:1px solid var(--v);padding:24px;width:min(340px,90vw)}dialog[open]{display:grid;gap:12px}dialog p{margin:0;color:#bbb}dialog::backdrop{background:rgba(0,0,0,.75)}#nameErr{color:#ff8a94}#nameErr:empty{display:none}
 #boss{--k:var(--v)}select option{background:#141414;color:#eee}.rule{width:28px;height:2px;background:var(--r);border:0;margin:2px 0}
 label{display:flex;gap:9px;align-items:center;cursor:pointer;color:#ccc}label:hover{color:#fff}input{accent-color:var(--v)}input[type=range]{width:100%}
 .box{border:1px solid var(--line);padding:12px}#roomCode{font-size:27px;font-weight:700;letter-spacing:.24em;color:var(--g);user-select:all}#code::placeholder{color:#666}#netMsg{color:#ffd23e}#netMsg:empty{display:none}
 pre{margin:0;font:inherit;font-size:13px;color:#ccc;white-space:pre-wrap}small{color:var(--dim);font-size:12px;letter-spacing:.02em}a{color:var(--c)}[hidden]{display:none!important}
-@media(max-width:760px){body{padding:12px}aside{flex:1 1 100%}canvas{max-width:none;flex-basis:100%}}
+@media(max-width:760px){body{padding:12px}aside{flex:1 1 100%}section{display:contents}canvas,.lbox{flex:1 0 100%;min-width:0}.lbox{order:2;margin-top:4px}li{grid-template-columns:22px minmax(0,1fr) auto 44px}.dt{display:none}}
 </style></head><body>
-<header><h1>BOSS RUN <b>TRAINER</b></h1><span>Üben, bis es sitzt</span></header>
-<main><canvas id="c" width="660" height="540"></canvas>
+<header><h1>BOSS RUN <b>TRAINER</b></h1><a class="tw" href="https://x.com/mzsty_" target="_blank" rel="noopener">@mzsty_</a></header>
+<main><section><canvas id="c" width="660" height="540"></canvas>
+<div class="lbox"><div class="lhead"><h2>Leaderboard</h2><span id="boardFor"></span><button id="share" hidden><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5.5 5.5h8v8h-8z"/><path d="M10.5 5.5v-3h-8v8h3"/></svg><span id="shareT">Ergebnis teilen</span></button></div><ol id="lb"></ol><small>Die besten 10 auf diesem Gerät. Zählt nur bei 100 % Tempo und ohne Unsterblich.</small></div>
+<div class="lbox"><div class="lhead"><h2>Woran du stirbst</h2></div><div id="stats"></div></div></section>
 <aside>
-<div class="col"><button class="solo" data-mode="1">Solo</button><button class="bot" data-mode="2">Duo mit Bot</button><button class="duo" data-mode="3">Duo online</button><select id="mode" hidden><option value="1">Solo</option><option value="2">Duo mit Bot</option><option value="3">Duo online</option></select></div>
+<div class="col"><button class="solo" data-mode="1">Solo</button><button class="bot" data-mode="2">Duo mit Bot</button><button class="duo" data-mode="3">Duo online</button><button class="day" data-mode="4">Tageslauf</button><button class="las" data-mode="5">Laser-Training</button><select id="mode" hidden><option value="1">Solo</option><option value="2">Duo mit Bot</option><option value="3">Duo online</option><option value="4">Tageslauf</option><option value="5">Laser-Training</option></select></div>
+<small id="dayInfo" hidden>Heute spielen alle denselben Lauf ab Boss 1, mit PERFECT-Boost und vollem Tempo. Um Mitternacht kommt ein neuer.</small><small id="laserInfo" hidden>Nur Laser und Wände, keine Kugeln. Die Laser starten immer in deiner Nähe.</small>
 <div class="col" id="partner" hidden><span class="cap">Partner</span><select id="skill"><option value="10">Normal</option><option value="4">Stark</option></select><small>Blau = Partner. Roter Ring = wird gejagt. Der andere macht im Kreis Schaden.</small></div>
 <div class="col box" id="net" hidden>
 <div class="col" id="lobby"><button id="mk" class="duo">Raum erstellen</button><small>oder Code vom Partner:</small><input type="text" id="code" maxlength="6" placeholder="CODE" autocomplete="off" aria-label="Raum-Code"><button id="join">Beitreten</button></div>
 <div class="col" id="room" hidden><span class="cap">Dein Raum-Code</span><span id="roomCode"></span><button id="copy">Link kopieren</button></div>
 <span id="netMsg" role="status"></span><button id="leave" class="red" hidden>Verbindung trennen</button>
 <small>Eure Browser verbinden sich direkt, dabei kann dein Partner technisch deine IP-Adresse sehen. Zum Finden werden PeerJS und ein Google-Server benutzt. Spiel nur mit Leuten, die du kennst.</small></div>
-<div class="col"><span class="cap">Start bei</span><select id="boss" aria-label="Start-Boss"></select></div>
+<div id="sets"><div class="col"><span class="cap">Start bei</span><select id="boss" aria-label="Start-Boss"></select></div>
 <div class="col"><span class="cap">Tempo: <b id="speedV">100 %</b></span><input id="speed" type="range" min="20" max="100" step="5" value="100" aria-label="Tempo"></div>
 <label><input type="checkbox" id="only">Nur diesen Boss üben</label>
 <label><input type="checkbox" id="paths">Flugbahnen und Laser-Weg</label>
 <label><input type="checkbox" id="tip">Ausweich-Tipp (Pfeil)</label>
 <label><input type="checkbox" id="god">Unsterblich</label>
-<button id="new">Neuer Lauf</button><button id="same">Gleicher Lauf nochmal</button>
-<div class="col"><hr class="rule"><span class="cap">Deine Bestwerte</span><pre id="best"></pre><small>Zählt nur bei 100 % Tempo und ohne Unsterblich.</small></div>
-<small>Maus = ausweichen<br>Leertaste = neuer Lauf<br>R = gleicher Lauf<br>P = Pause (nicht online)</small>
-<small>Inoffizielles Übungsprojekt. Das Spiel ist <a href="https://playiqmaxxing.com/" rel="noopener">IQMAXXING</a> von jinjomaxx.</small></aside></main>
-<script>/*SIM*/</script><script>/*BOSS*/</script><script>/*PLANNER*/</script><script>/*NET*/</script><script>/*TRAINER*/</script></body></html>
+<label><input type="checkbox" id="boost" checked>PERFECT-Boost</label><small>Knapp ausweichen = Zeitlupe und Crit (x3 bis x6). Im echten Boss Run gibt es das nicht: zum ernsthaften Üben ausschalten.</small></div>
+<button id="new">Neuer Lauf</button><button id="same">Gleicher Lauf nochmal</button><button id="replay" class="red" disabled>Letzten Tod ansehen</button>
+<div class="col"><span class="cap">Dein Name</span><input type="text" id="name" maxlength="14" placeholder="NAME" autocomplete="off" aria-label="Dein Name"></div>
+<div class="col"><hr class="rule"><label><input type="checkbox" id="ton" checked>Ton (Taste M)</label><input id="vol" type="range" min="0" max="100" value="40" aria-label="Lautstärke"><label><input type="checkbox" id="fx" checked>Effekte</label></div>
+<small>Maus = ausweichen<br>Leertaste = neuer Lauf<br>R = gleicher Lauf<br>W = Tod in Zeitlupe<br>P = Pause (nicht online)<br>M = Ton an/aus</small>
+<small>Inoffizielles Übungsprojekt. Originalspiel von jinjomaxx.</small></aside></main>
+<dialog id="nameDlg" aria-labelledby="nameT"><h2 id="nameT">Wie heißt du?</h2><p>Der Name steht im Leaderboard, und dein Partner sieht ihn im Online-Duo.</p><input type="text" id="nameIn" maxlength="14" placeholder="NAME" autocomplete="off" aria-label="Name"><span id="nameErr" role="alert"></span><button id="nameOk" class="solo">Los geht's</button></dialog>
+<script>/*SIM*/</script><script>/*BOSS*/</script><script>/*PLANNER*/</script><script>/*NET*/</script><script>/*SFX*/</script><script>/*BOARD*/</script><script>/*EXTRAS*/</script><script>/*GFX*/</script><script>/*TRAINER*/</script></body></html>

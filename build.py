@@ -12,9 +12,11 @@ boss = read("boss.js")
 boss = patch(boss, "endStep = -1; killed = 0;", "endStep = -1; killed = o.k0 | 0;")  # Start-Boss waehlbar
 boss = patch(boss, "boss = genBoss(seed, 1, np); phase", "boss = genBoss(seed, killed + 1, np); phase")
 boss = patch(boss, "if (hit) die(k, cause);", "if (hit && !(H.god && H.god(cause, k))) die(k, cause);")  # Unsterblich
+boss = patch(boss, "const amt = C.PERFECT_DMG * boss.maxHp;", "const amt = C.PERFECT_DMG * boss.maxHp * (H.crit ? H.crit(k, steps) : 1);")  # Crit (nur mit Boost)
+boss = patch(boss, "if (!alive) return;", "if (!alive || H.noRed) return;")  # Laser-Training
 head = "const B = IQBoss, DT = 1 / 120, FW = IQSim.AW, FH = IQSim.AH, HR = B.CONFIG.HITBOX;\n"
 page = read("page.html")
-for name, code in {"SIM": read("sim.js"), "BOSS": boss, "PLANNER": head + read("planner.js"), "NET": read("net.js"), "TRAINER": read("trainer.js")}.items():
+for name, code in {"SIM": read("sim.js"), "BOSS": boss, "PLANNER": head + read("planner.js"), "NET": read("net.js"), "SFX": read("sfx.js"), "BOARD": read("board.js"), "EXTRAS": read("extras.js"), "GFX": read("gfx.js"), "TRAINER": read("trainer.js")}.items():
     page = patch(page, f"/*{name}*/", code)
 out = Path(__file__).parent / "public"
 out.mkdir(exist_ok=True)
