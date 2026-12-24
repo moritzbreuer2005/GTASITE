@@ -14,7 +14,8 @@ const Board = (() => {
     add(m, k, s, sec, partner, day) { // gibt den Platz zurueck (0 = nicht in den besten 10)
       if (s <= (k - 1) * 1000) return 0;
       const e = entry({ m, k, s, sec, n: name, p: partner, t: Date.now(), d: day }); L.push(e); const l = list(m, k), r = l.indexOf(e) + 1; const drop = new Set(l.slice(10)); L = L.filter((x) => !drop.has(x)); write(KEY, JSON.stringify(L)); return r <= 10 ? r : 0; },
-    render(ol, m, k, fresh) { ol.textContent = ''; const l = list(m, k);
+    render(ol, m, k, fresh) { this.fill(ol, list(m, k), fresh); },
+    fill(ol, l, fresh) { ol.textContent = '';
       for (let i = 0; i < Math.max(3, l.length); i++) { const e = l[i], li = document.createElement('li'); if (e && i === fresh - 1) li.className = 'neu';
         const c = (cl, t) => { const x = document.createElement('span'); x.className = cl; x.textContent = t; li.append(x); };
         c('pl', i + 1); c('nm', e ? e.n + (e.p ? ' + ' + e.p : '') : '\u2013'); c('sc', e ? fmt(e.s) : ''); c('tm', e ? (e.sec ? e.sec + ' s' : '') : ''); c('dt', e && e.t ? new Date(e.t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) : ''); ol.append(li); } } };
