@@ -111,7 +111,12 @@ function after() {
   if ($('tip').checked && G.P[me].alive) { if (G.steps % 6 === 0) { const t = plan2(G, me), p = G.P[me], a = [t[0] - p.x, t[1] - p.y]; tip = tip ? [tip[0] * 0.5 + a[0] * 0.5, tip[1] * 0.5 + a[1] * 0.5] : a; } } else tip = null;
 }
 const circ = (x, y, r, col, line, w) => { cx.beginPath(); cx.arc(x, y, r, 0, 7); if (line) { cx.strokeStyle = col; cx.lineWidth = w || 2; cx.stroke(); } else { cx.fillStyle = col; cx.fill(); } };
-function text(lines) { cx.fillStyle = 'rgba(0,0,0,.72)'; cx.fillRect(0, FH / 2 - 92, FW, 184); cx.textAlign = 'center'; lines.forEach((l, i) => { cx.fillStyle = i ? '#bbb' : '#fff'; cx.font = i ? '17px system-ui' : 'bold 34px system-ui'; cx.fillText(l, FW / 2, FH / 2 - 38 + (i ? 14 + i * 27 : 0)); }); }
+const FONT = 'Bahnschrift, "DIN Alternate", "Segoe UI", system-ui, sans-serif';
+function text(lines) { // Titel, kurzer roter Strich, darunter die Zeilen
+  cx.fillStyle = 'rgba(10,10,10,.78)'; cx.fillRect(0, 0, FW, FH); cx.textAlign = 'center';
+  lines.forEach((l, i) => { cx.fillStyle = i === 0 ? '#fff' : i === 1 ? '#a78bff' : '#8b8b8b'; cx.font = i ? '700 ' + (i === 1 ? 16 : 14) + 'px ' + FONT : '700 44px ' + FONT; cx.letterSpacing = i ? '1.5px' : '6px'; cx.fillText(i ? l : l.toUpperCase(), FW / 2, FH / 2 - 44 + (i ? 30 + i * 28 : 0), FW - 40); });
+  cx.letterSpacing = '0px'; cx.fillStyle = '#ff2e3e'; cx.fillRect(FW / 2 - 17, FH / 2 - 22, 34, 2);
+}
 function draw() {
   cx.fillStyle = '#0a0a0a'; cx.fillRect(0, 0, FW, FH);
   if (!G && isOnline()) { text(Net.up ? ['VERBUNDEN', Net.host ? 'Klick ins Feld, um f\u00fcr beide zu starten' : 'Dein Partner startet gleich'] : ['ONLINE-DUO', dead || 'Erstelle rechts einen Raum oder gib einen Code ein']); return; }
@@ -133,11 +138,11 @@ function draw() {
     if (m >= 0 && pos(m).alive && G.phase !== B.OUTRO) circ(pos(m).x, pos(m).y, 17, '#f33', true, 3);
     if (w >= 0 && pos(w).alive) { cx.setLineDash([4, 4]); circ(pos(w).x, pos(w).y, 17, '#f99', true); cx.setLineDash([]); } }
   circ(p.x, p.y, HR, p.alive ? '#fff' : '#666');
-  if ((duo || E) && !p.alive && state === 'play') { cx.fillStyle = '#fff'; cx.font = 'bold 17px system-ui'; cx.textAlign = 'center'; cx.fillText('Du bist raus (' + myDeath + '). F\u00e4llt der Boss, bist du wieder dabei.', FW / 2, FH - 18); }
+  if ((duo || E) && !p.alive && state === 'play') { cx.fillStyle = '#fff'; cx.font = 'bold 17px ' + FONT; cx.textAlign = 'center'; cx.fillText('Du bist raus (' + myDeath + '). F\u00e4llt der Boss, bist du wieder dabei.', FW / 2, FH - 18); }
   if (flash > 0) { cx.fillStyle = 'rgba(255,40,60,' + flash * 0.3 + ')'; cx.fillRect(0, 0, FW, FH); flash -= 0.05; }
   cx.fillStyle = '#222'; cx.fillRect(0, 0, FW, 8); cx.fillStyle = '#a78bff'; cx.fillRect(0, 0, FW * Math.max(0, b.hp / b.maxHp), 8);
-  cx.fillStyle = '#ddd'; cx.font = 'bold 15px system-ui'; cx.textAlign = 'left'; cx.fillText('Boss ' + b.k + '  ' + b.name, 10, 28); cx.textAlign = 'right'; cx.fillText(((E ? cfg.god : $('god').checked) ? 'Treffer: ' + hits + '   ' : '') + Math.floor(G.gameTime) + ' s', FW - 10, 28);
-  if (E && state === 'play' && waitT > 0.6) { cx.fillStyle = '#fff'; cx.font = 'bold 17px system-ui'; cx.textAlign = 'center'; cx.fillText('Warte auf deinen Partner \u2026', FW / 2, 60); }
+  cx.fillStyle = '#ddd'; cx.font = 'bold 15px ' + FONT; cx.textAlign = 'left'; cx.fillText('Boss ' + b.k + '  ' + b.name, 10, 28); cx.textAlign = 'right'; cx.fillText(((E ? cfg.god : $('god').checked) ? 'Treffer: ' + hits + '   ' : '') + Math.floor(G.gameTime) + ' s', FW - 10, 28);
+  if (E && state === 'play' && waitT > 0.6) { cx.fillStyle = '#fff'; cx.font = 'bold 17px ' + FONT; cx.textAlign = 'center'; cx.fillText('Warte auf deinen Partner \u2026', FW / 2, 60); }
   if (state === 'over') { const r = (E || G).result(); text([fmt(r.score), 'Gestorben durch: ' + cause + '   \u00b7   ' + Math.round(r.time) + ' s   \u00b7   im Kreis ' + Math.round(100 * inZ / Math.max(1, fight)) + ' %', 'Klick oder Leertaste = neuer Lauf', 'R = genau denselben Lauf nochmal']); }
   if (state === 'pause') text(['PAUSE', 'P = weiter']);
 }
@@ -147,4 +152,7 @@ function frame(now) { const d = Math.min(0.1, (now - last) / 1000); last = now;
   else if (state === 'play') { acc += d * $('speed').value / 100; while (acc >= DT && state === 'play') { step(); acc -= DT; } }
   draw(); requestAnimationFrame(frame); }
 { const m = /raum=([A-Za-z0-9]{6})/.exec(location.hash); if (m) { $('mode').value = '3'; $('mode').dispatchEvent(new Event('change')); $('code').value = m[1].toUpperCase(); say('Klick auf Beitreten, um dich zu verbinden.'); } }
+const showMode = () => { for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === $('mode').value); };
+for (const b of document.querySelectorAll('[data-mode]')) b.addEventListener('click', () => { if ($('mode').value === b.dataset.mode) return; $('mode').value = b.dataset.mode; $('mode').dispatchEvent(new Event('change')); });
+$('mode').addEventListener('change', showMode); showMode();
 bests(); requestAnimationFrame((t) => { last = t; frame(t); });

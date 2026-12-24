@@ -3,29 +3,42 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src wss://0.peerjs.com; img-src data:; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Ccircle cx='5' cy='5' r='5' fill='%23a78bff'/%3E%3C/svg%3E">
 <style>
-body{background:#111;color:#ddd;font:15px system-ui;margin:0;padding:14px;display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
-canvas{border:1px solid #444;width:min(100%,calc((100vh - 32px)*1.222));max-width:1000px;flex:1 1 460px;min-width:0;cursor:none;touch-action:none}
-aside{flex:0 0 230px;display:grid;gap:12px}h1{font-size:19px;margin:0}label{display:flex;gap:8px;align-items:center;cursor:pointer}
-select,button,input[type=text]{font:inherit;color:#fff;background:#262626;border:1px solid #555;border-radius:6px;padding:8px;min-width:0;box-sizing:border-box;width:100%}button{cursor:pointer}button:hover{background:#333}
-#boss{background:#5b3fc4;font-weight:bold}.col{display:grid;gap:6px}.box{border:1px solid #444;border-radius:8px;padding:10px}input{accent-color:#a78bff}#roomCode{font:bold 26px ui-monospace,monospace;letter-spacing:4px;color:#3df;user-select:all}
-#code{text-transform:uppercase;letter-spacing:3px}#netMsg{color:#fd7;min-height:1.3em}pre{margin:0;font:13px system-ui;color:#aaa;white-space:pre-wrap}small{color:#999;line-height:1.5}a{color:#a78bff}[hidden]{display:none!important}
-</style></head><body><canvas id="c" width="660" height="540"></canvas>
-<aside><h1>Boss Run Trainer</h1>
-<div class="col"><span>Modus</span><select id="mode"><option value="1">Solo</option><option value="2">Duo mit Bot</option><option value="3">Duo online</option></select></div>
-<div class="col" id="partner" hidden><span>Partner</span><select id="skill"><option value="10">Normal</option><option value="4">Stark</option></select><small>Blau = Partner. Roter Ring = wird gejagt. Der andere macht im Kreis Schaden.</small></div>
+:root{--v:#a78bff;--c:#2fd6f0;--g:#7dff4a;--r:#ff2e3e;--line:#2c2c2c;--dim:#8b8b8b}
+*{box-sizing:border-box}
+body{background:#0a0a0a;color:#eee;font:14px/1.5 Bahnschrift,"DIN Alternate","Segoe UI",system-ui,sans-serif;letter-spacing:.04em;margin:0 auto;padding:18px 20px 28px;max-width:1220px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin-bottom:16px}h1{font-size:22px;font-weight:700;letter-spacing:.2em;margin:0}h1 b{color:var(--v)}
+header span{color:var(--dim);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+main{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+canvas{border:1px solid #3a3a3a;flex:1 1 460px;width:100%;min-width:0;max-width:min(920px,calc((100vh - 100px)*1.222));cursor:none;touch-action:none}
+aside{flex:0 0 240px;display:grid;gap:14px}.col{display:grid;gap:7px}.cap{color:var(--dim);font-size:11px;letter-spacing:.2em;text-transform:uppercase}
+button,select,input[type=text]{font:inherit;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--k,#eee);background:transparent;border:1px solid var(--k,#555);border-radius:0;padding:9px 10px;width:100%;min-width:0}
+button{cursor:pointer;font-size:13px}button:hover{background:color-mix(in srgb,var(--k,#eee) 14%,transparent)}
+button[aria-pressed=true]{background:var(--k);color:#0a0a0a}:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.solo{--k:var(--v)}.bot{--k:var(--c)}.duo{--k:var(--g)}.red{--k:var(--r)}
+#boss{--k:var(--v)}select option{background:#141414;color:#eee}.rule{width:28px;height:2px;background:var(--r);border:0;margin:2px 0}
+label{display:flex;gap:9px;align-items:center;cursor:pointer;color:#ccc}label:hover{color:#fff}input{accent-color:var(--v)}input[type=range]{width:100%}
+.box{border:1px solid var(--line);padding:12px}#roomCode{font-size:27px;font-weight:700;letter-spacing:.24em;color:var(--g);user-select:all}#code::placeholder{color:#666}#netMsg{color:#ffd23e}#netMsg:empty{display:none}
+pre{margin:0;font:inherit;font-size:13px;color:#ccc;white-space:pre-wrap}small{color:var(--dim);font-size:12px;letter-spacing:.02em}a{color:var(--c)}[hidden]{display:none!important}
+@media(max-width:760px){body{padding:12px}aside{flex:1 1 100%}canvas{max-width:none;flex-basis:100%}}
+</style></head><body>
+<header><h1>BOSS RUN <b>TRAINER</b></h1><span>Üben, bis es sitzt</span></header>
+<main><canvas id="c" width="660" height="540"></canvas>
+<aside>
+<div class="col"><button class="solo" data-mode="1">Solo</button><button class="bot" data-mode="2">Duo mit Bot</button><button class="duo" data-mode="3">Duo online</button><select id="mode" hidden><option value="1">Solo</option><option value="2">Duo mit Bot</option><option value="3">Duo online</option></select></div>
+<div class="col" id="partner" hidden><span class="cap">Partner</span><select id="skill"><option value="10">Normal</option><option value="4">Stark</option></select><small>Blau = Partner. Roter Ring = wird gejagt. Der andere macht im Kreis Schaden.</small></div>
 <div class="col box" id="net" hidden>
-<div class="col" id="lobby"><button id="mk">Raum erstellen</button><small>oder Code vom Partner:</small><input type="text" id="code" maxlength="6" placeholder="CODE" autocomplete="off" aria-label="Raum-Code"><button id="join">Beitreten</button></div>
-<div class="col" id="room" hidden><span>Dein Raum-Code</span><span id="roomCode"></span><button id="copy">Link kopieren</button></div>
-<span id="netMsg" role="status"></span><button id="leave" hidden>Verbindung trennen</button>
+<div class="col" id="lobby"><button id="mk" class="duo">Raum erstellen</button><small>oder Code vom Partner:</small><input type="text" id="code" maxlength="6" placeholder="CODE" autocomplete="off" aria-label="Raum-Code"><button id="join">Beitreten</button></div>
+<div class="col" id="room" hidden><span class="cap">Dein Raum-Code</span><span id="roomCode"></span><button id="copy">Link kopieren</button></div>
+<span id="netMsg" role="status"></span><button id="leave" class="red" hidden>Verbindung trennen</button>
 <small>Eure Browser verbinden sich direkt, dabei kann dein Partner technisch deine IP-Adresse sehen. Zum Finden werden PeerJS und ein Google-Server benutzt. Spiel nur mit Leuten, die du kennst.</small></div>
-<div class="col"><span>Start bei</span><select id="boss"></select></div>
-<div class="col"><span>Tempo: <b id="speedV">100 %</b></span><input id="speed" type="range" min="20" max="100" step="5" value="100" aria-label="Tempo"></div>
+<div class="col"><span class="cap">Start bei</span><select id="boss" aria-label="Start-Boss"></select></div>
+<div class="col"><span class="cap">Tempo: <b id="speedV">100 %</b></span><input id="speed" type="range" min="20" max="100" step="5" value="100" aria-label="Tempo"></div>
 <label><input type="checkbox" id="only">Nur diesen Boss üben</label>
 <label><input type="checkbox" id="paths">Flugbahnen und Laser-Weg</label>
 <label><input type="checkbox" id="tip">Ausweich-Tipp (Pfeil)</label>
 <label><input type="checkbox" id="god">Unsterblich</label>
 <button id="new">Neuer Lauf</button><button id="same">Gleicher Lauf nochmal</button>
-<div class="col"><b>Deine Bestwerte</b><pre id="best"></pre><small>Zählt nur bei 100 % Tempo und ohne Unsterblich.</small></div>
+<div class="col"><hr class="rule"><span class="cap">Deine Bestwerte</span><pre id="best"></pre><small>Zählt nur bei 100 % Tempo und ohne Unsterblich.</small></div>
 <small>Maus = ausweichen<br>Leertaste = neuer Lauf<br>R = gleicher Lauf<br>P = Pause (nicht online)</small>
-<small>Inoffizielles Übungsprojekt. Das Spiel ist <a href="https://playiqmaxxing.com/" rel="noopener">IQMAXXING</a> von jinjomaxx.</small></aside>
+<small>Inoffizielles Übungsprojekt. Das Spiel ist <a href="https://playiqmaxxing.com/" rel="noopener">IQMAXXING</a> von jinjomaxx.</small></aside></main>
 <script>/*SIM*/</script><script>/*BOSS*/</script><script>/*PLANNER*/</script><script>/*NET*/</script><script>/*TRAINER*/</script></body></html>
