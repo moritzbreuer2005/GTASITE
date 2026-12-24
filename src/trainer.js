@@ -3,6 +3,7 @@
 const $ = (id) => document.getElementById(id), cv = $('c'), cx = cv.getContext('2d');
 const CAUSES = ['Kugel', 'Laser', 'Boss ber\u00fchrt'];
 const mode = () => +$('mode').value, daily = () => mode() === 4, laserOnly = () => mode() === 5, godOn = () => !daily() && $('god').checked, onlyOn = () => !daily() && $('only').checked, boostOn = () => daily() || $('boost').checked, tempo = () => (daily() ? 100 : +$('speed').value);
+const training = () => laserOnly() || (E ? cfg.only : onlyOn()); // zaehlt nicht in die Statistik
 const boardId = (boost) => (mode() === 4 || !boost ? mode() : mode() + 5); // eigene Liste, wenn PERFECT-Boost an war
 for (let k = 1; k <= 20; k++) $('boss').add(new Option('Boss ' + k, k));
 $('boss').value = 4;
@@ -15,7 +16,7 @@ function wired(o, boost) { const h = Object.assign({}, o), add = (n, f) => { con
   if (boost) h.crit = makeCrit((k, n, tier) => { Fx.crit = { n, tier }; if (E) Slow.go(tier, n === 3 || n === 5); }); // online bremst jedes PERFECT beide gleich
   add('perfect', (e) => { if (e.who === me) { combo = G.gameTime - comboT <= 2.5 ? combo + 1 : 1; comboT = G.gameTime; Sfx.play('perfect'); if (boost && !E) Slow.go(tierOf(combo), combo === 3 || combo === 5); } Fx.perfect(e); });
   add('dmg', (e) => { Fx.dmg(e); if (boost) Sfx.play('crit'); });
-  add('die', (e) => { if (e.who === me) { const c = deathKind(e); cause = myDeath = Stats.NAMES[c]; Stats.death(c, G.boss.k); Slow.reset(); } Fx.die(e); Sfx.play('die'); });
+  add('die', (e) => { if (e.who === me) { const c = deathKind(e); cause = myDeath = Stats.NAMES[c]; if (!training()) Stats.death(c, G.boss.k); Slow.reset(); } Fx.die(e); Sfx.play('die'); });
   add('respawn', (e) => { if (e.who === me) Rec.resume(); Fx.respawn(e); Sfx.play('respawn'); });
   add('bossIn', () => { if (laserOnly()) { G.boss.atk = [B.LASER]; G.boss.lanes = Math.min(2, G.boss.lanes); } Fx.bossIn(); Sfx.play('bossIn'); }); add('bossDown', (e) => { Fx.bossDown(e); Sfx.play('bossDown'); });
   add('sound', (n) => Sfx.play(n)); add('enrage', () => Sfx.play('enrage')); add('mark', (e) => { if (G.np > 1 && e.who === me && e.next < 0) Sfx.play('mark'); });
@@ -23,7 +24,16 @@ function wired(o, boost) { const h = Object.assign({}, o), add = (n, f) => { con
 function deathKind(e) { // 0 Boss-Kugel, 1 rote Kugel, 2 Laser, 3 Boss
   if (e.cause === 1) return 2; if (e.cause === 2) return 3; let m = 1e9, k = null; for (let i = 0; i < G.bullets.n; i++) { const q = G.bullets.items[i], d = Math.sqrt((q.x - e.x) * (q.x - e.x) + (q.y - e.y) * (q.y - e.y)) - q.r; if (d < m) { m = d; k = q; } }
   if (k) Rec.death({ x: k.x, y: k.y, r: k.r }); return k && k.kind ? 1 : 0; }
-function needName() { if (Board.name.length >= 2) return false; $('nameIn').value = Board.name; $('nameErr').textContent = ''; if (!$('nameDlg').open) $('nameDlg').showModal(); $('nameIn').focus(); return true; }
+let retry = null; // Lauf, der noch auf einen eigenen Namen wartet
+function openName(taken) { $('nameIn').value = Board.name; $('nameErr').textContent = taken ? 'Dieser Name geh\u00f6rt schon jemandem. Nimm einen anderen oder gib den Code dazu ein.' : ''; $('codeRow').hidden = !taken; $('codeIn').value = ''; if (!$('nameDlg').open) $('nameDlg').showModal(); $('nameIn').focus(); }
+function needName() { if (Board.name.length >= 2) return false; openName(false); return true; }
+function showName() { $('name').textContent = Board.name || '\u2013'; $('codeShow').hidden = !World.on || Board.name.length < 2; $('codeOut').hidden = true; }
+async function saveName() { const v = Board.clean($('nameIn').value), typed = $('codeRow').hidden ? '' : Me.tidy($('codeIn').value), bad = (s, f) => { $('nameErr').textContent = s; $(f || 'nameIn').focus(); };
+  if (v.length < 2) { bad('Mindestens 2 Buchstaben oder Zahlen.'); return; } if (typed && !/^[2-9A-HJ-NP-Z]{10}$/.test(typed)) { bad('Der Code hat 10 Zeichen.', 'codeIn'); return; }
+  let own = false; if (World.on) { $('nameOk').disabled = true; try { own = await World.claim(v, typed || Me.code); if (!own) { $('codeRow').hidden = false; bad(typed ? 'Der Code passt nicht zu diesem Namen.' : 'Dieser Name geh\u00f6rt schon jemandem. Nimm einen anderen oder gib den Code dazu ein.', typed ? 'codeIn' : 'nameIn'); return; } } catch (e) { if (typed) { bad('Gerade nicht erreichbar. Versuch es gleich nochmal.', 'codeIn'); return; } if (e.message === 'too many own names') { bad('Du hast schon 5 Namen mit Eintr\u00e4gen. Nimm einen davon.'); return; } } finally { $('nameOk').disabled = false; } }
+  if (typed && own) Me.code = typed; Board.name = v; if (own) Me.mine = v; showName(); $('nameDlg').close(); if (Net.up) Net.send({ t: 'hi', name: v }); if (retry && own) { const q = retry; retry = null; report(q); } else if (state !== 'play') board(); }
+function report(q) { World.send(...q).then((st) => { if (st === 'taken') { retry = q; openName(true); return; } showName(); if (state !== 'play') board(); if (st === 'wait') setTimeout(() => { if (state !== 'play') board(); }, 2500); }).catch(() => {}); }
+function practice(m, k) { $('mode').value = m; $('mode').dispatchEvent(new Event('change')); $('boss').value = k; $('only').checked = m === 1; place10 = 0; start(false); cv.scrollIntoView({ block: 'nearest' }); }
 function start(same) {
   if (needName()) return;
   if (isOnline()) { if (!Net.up) return; if (Net.host) hostStart(same); else Net.send({ t: 'again', same: !!same }); return; }
@@ -35,11 +45,11 @@ function start(same) {
     god: (c, who) => { if (who !== 0 || !godOn()) return false; assisted = true; if (G.gameTime - lastHit > 0.5) { hits++; lastHit = G.gameTime; cause = CAUSES[c]; flash = 1; Sfx.play('hit'); } return true; },
     die: (e) => { if (e.who === 0) { cause = myDeath = CAUSES[e.cause]; } },
     respawn: (e) => { if (e.who === 0) myDeath = ''; },
-    noRed: laserOnly(), bossDown: () => { if (onlyOn()) again = 1; } }, boost));
+    noRed: laserOnly(), sync: daily(), bossDown: () => { if (onlyOn()) again = 1; } }, boost));
   G.start({ seed, k0: startK - 1, n: duo ? 2 : 1, dly: 8, xs: [mouse.x, FW - 90], ys: [mouse.y, 90] });
   state = 'play';
 }
-function reset() { hits = 0; lastHit = -9; cause = ''; flash = 0; tip = null; inZ = 0; fight = 0; again = 0; acc = 0; assisted = false; bt = null; myDeath = ''; waitT = 0; place10 = 0; combo = 0; comboT = -9; Slow.reset(); Rec.clear(); Fx.clear(); Sfx.play('start'); board(); }
+function reset() { hits = 0; lastHit = -9; cause = ''; flash = 0; tip = null; inZ = 0; fight = 0; again = 0; acc = 0; assisted = false; bt = null; myDeath = ''; waitT = 0; place10 = 0; combo = 0; comboT = -9; Slow.reset(); Rec.clear(); Ghost.start(daily()); Fx.clear(); Sfx.play('start'); board(); }
 /* ── Online-Duo ── */
 const int = (v, a, b) => Math.max(a, Math.min(b, Math.round(+v) || a));
 function hostStart(same) {
@@ -96,13 +106,14 @@ $('copy').onclick = async () => { const l = location.href.split('#')[0] + '#raum
 function over() {
   state = 'over'; const r = (E || G).result();
   if (!assisted) place10 = Board.add(boardId(runBoost), startK, r.score, Math.round(r.time), E ? foeName : '', runDay);
-  Stats.run(r.time, r.players[me].perfects); Stats.render($('stats')); $('replay').disabled = !Rec.ready; $('share').hidden = !daily();
-  if (place10 === 1) Sfx.play('record'); if (!assisted && World.on && (!E || Net.host)) World.send(boardId(runBoost), startK, r.score, Math.round(r.time), E ? foeName : '', runDay).catch(() => {}).then(() => { if (state !== 'play') board(); }); board();
+  if (!training()) Stats.run(r.time, r.players[me].perfects); Stats.render($('stats')); $('replay').disabled = !Rec.ready; $('share').hidden = !daily();
+  if (place10 === 1) Sfx.play('record'); if (!assisted && World.on) report([boardId(runBoost), startK, r.score, Math.round(r.time), E ? foeName : '', runDay, daily() ? Ghost.text() : null]); board();
 }
 const fmt = (s) => 'Boss ' + (Math.floor(s / 1000) + 1) + ' \u00b7 ' + Math.floor((s % 1000) / 10) + ' %';
 function board() { const m = mode(), k = daily() ? 1 : +$('boss').value, bo = boostOn(), n = ['Solo', 'Duo mit Bot', 'Duo online', 'Tageslauf ' + dayText(today()), 'Laser-Training'][m - 1];
   $('boardFor').textContent = n + (daily() ? '' : ' \u00b7 Start bei Boss ' + k + (bo ? ' \u00b7 mit PERFECT-Boost' : ' \u00b7 echte Regeln')); $('who').hidden = !World.on; for (const b of document.querySelectorAll('[data-who]')) b.setAttribute('aria-pressed', (b.dataset.who === 'all') === World.show);
-  if (World.show) World.render($('lb'), boardId(bo), k); else { World.stop(); Board.render($('lb'), boardId(bo), k, place10); $('boardMsg').textContent = 'Die besten 10 auf diesem Ger\u00e4t. Z\u00e4hlt nur bei 100 % Tempo und ohne Unsterblich.'; } $('share').hidden = !(daily() && Board.list(4, 1).length); }
+  if (World.show) World.render($('lb'), boardId(bo), k); else { World.stop(); Board.render($('lb'), boardId(bo), k, place10); $('boardMsg').textContent = 'Die besten 10 auf diesem Ger\u00e4t. Z\u00e4hlt nur bei 100 % Tempo und ohne Unsterblich.'; } $('share').hidden = !(daily() && Board.list(4, 1).length);
+  $('winner').hidden = !(daily() && World.on); $('ghostRow').hidden = !(daily() && World.on); if (daily() && World.on) { World.winner($('winner')); Ghost.load(); } }
 function replay() { if (state !== 'over' || !Rec.start()) return; Fx.clear(); state = 'replay'; }
 function place(e) { const r = cv.getBoundingClientRect(); mouse.x = Math.max(0, Math.min(FW, (e.clientX - r.left) * FW / r.width)); mouse.y = Math.max(0, Math.min(FH, (e.clientY - r.top) * FH / r.height)); }
 addEventListener('pointermove', place);
@@ -126,7 +137,7 @@ function step() {
   after();
 }
 function after() {
-  Rec.take(); if (G.phase === B.FIGHT) { fight++; if (G.zoneIn & (1 << me)) inZ++; }
+  Rec.take(); if (daily()) Ghost.rec(); if (G.phase === B.FIGHT) { fight++; if (G.zoneIn & (1 << me)) inZ++; }
   if ($('tip').checked && G.P[me].alive) { if (G.steps % 6 === 0) { const t = plan2(G, me), p = G.P[me], a = [t[0] - p.x, t[1] - p.y]; tip = tip ? [tip[0] * 0.5 + a[0] * 0.5, tip[1] * 0.5 + a[1] * 0.5] : a; } } else tip = null;
 }
 function frame(now) { requestAnimationFrame(frame); const d = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now;
@@ -141,10 +152,11 @@ $('mode').addEventListener('change', showMode); showMode();
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => Sfx.wake(), true);
 $('ton').checked = Sfx.on; $('vol').value = Math.round(Sfx.vol * 100); $('ton').addEventListener('change', () => { Sfx.on = $('ton').checked; }); $('vol').oninput = () => { Sfx.vol = $('vol').value / 100; }; $('vol').addEventListener('change', () => Sfx.play('perfect'));
 $('boost').addEventListener('change', () => { place10 = 0; board(); }); $('replay').onclick = replay; for (const b of document.querySelectorAll('[data-who]')) b.addEventListener('click', () => { World.show = b.dataset.who === 'all'; board(); });
-if (World.on) $('nameInfo').textContent = 'Der Name steht \u00f6ffentlich im Leaderboard. Nimm einen Spitznamen, nicht deinen echten Namen.';
+if (World.on) $('nameInfo').textContent = 'Der Name geh\u00f6rt dann nur dir und steht \u00f6ffentlich im Leaderboard. Nimm einen Spitznamen, nicht deinen echten Namen.';
 $('share').onclick = async () => { const e = Board.list(4, 1)[0]; if (!e) return; const s = 'Boss Run \u00b7 Tageslauf ' + dayText(today()) + '\n' + e.n + ': ' + fmt(e.s) + ' in ' + e.sec + ' s\nSchaffst du mehr? https://wantedlevel.news'; let ok = true; try { await navigator.clipboard.writeText(s); } catch (x) { ok = false; } $('shareT').textContent = ok ? 'Kopiert' : 'Ging nicht'; $('share').classList.toggle('ok', ok); setTimeout(() => { $('shareT').textContent = 'Ergebnis teilen'; $('share').classList.remove('ok'); }, 1800); };
-$('nameOk').onclick = () => { const v = Board.clean($('nameIn').value); if (v.length < 2) { $('nameErr').textContent = 'Mindestens 2 Buchstaben oder Zahlen.'; $('nameIn').focus(); return; } Board.name = v; $('name').value = v; $('nameDlg').close(); };
-$('name').value = Board.name; $('name').addEventListener('change', () => { const v = Board.clean($('name').value); if (v.length >= 2) Board.name = v; $('name').value = Board.name; if (Net.up) Net.send({ t: 'hi', name: Board.name }); });
+$('nameOk').onclick = saveName; $('nameCh').onclick = () => openName(false); showName();
+$('codeShow').onclick = async () => { if (!$('codeOut').hidden) { $('codeOut').hidden = true; return; } let ok = Me.mine; if (!ok) try { ok = await World.claim(Board.name, Me.code); if (ok) Me.mine = Board.name; else { openName(true); return; } } catch (e) { /* unten */ } $('codeVal').textContent = ok ? Me.code.slice(0, 5) + '-' + Me.code.slice(5) : 'Gerade nicht erreichbar'; $('codeOut').hidden = false; };
+try { $('ghost').checked = localStorage.getItem('br-ghost') !== '0'; } catch (e) { /* an */ } $('ghost').addEventListener('change', () => { try { localStorage.setItem('br-ghost', $('ghost').checked ? '1' : '0'); } catch (e) { /* egal */ } });
 try { $('fx').checked = localStorage.getItem('br-fx') !== '0'; } catch (e) { /* an */ } $('fx').addEventListener('change', () => { try { localStorage.setItem('br-fx', $('fx').checked ? '1' : '0'); } catch (e) { /* egal */ } });
 addEventListener('resize', fit); new ResizeObserver(fit).observe(cv); fit(); board(); Stats.render($('stats')); needName();
 requestAnimationFrame((t) => { last = t; frame(t); });

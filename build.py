@@ -15,6 +15,15 @@ boss = patch(boss, "boss = genBoss(seed, 1, np); phase", "boss = genBoss(seed, k
 boss = patch(boss, "if (hit) die(k, cause);", "if (hit && !(H.god && H.god(cause, k))) die(k, cause);")  # Unsterblich
 boss = patch(boss, "const amt = C.PERFECT_DMG * boss.maxHp;", "const amt = C.PERFECT_DMG * boss.maxHp * (H.crit ? H.crit(k, steps) : 1);")  # Crit (nur mit Boost)
 boss = patch(boss, "if (!alive) return;", "if (!alive || H.noRed) return;")  # Laser-Training
+# Tageslauf (H.sync): eigener Zufall fuer Angriffe, Kreis und jede rote Kugel, bei jedem Boss neu gesetzt. So sehen alle dieselben Muster, egal wie sie spielen
+boss = patch(boss, "const rnd = () => R.next();", "const rnd = () => R.next(), RZ = makeRng(), RR = makeRng(), rndZ = () => (H.sync ? RZ : R).next(), rndR = () => (H.sync ? RR : R).next();\n  let redN = 0;\n  const bossRnd = (k) => { R.set(mix3(seed, 0x5EED, k)); RZ.set(mix3(seed, 0x20E, k)); redN = 0; redAcc = 0; };")
+boss = patch(boss, "    pickZone(true);\n    H.bossIn({ k: boss.k", "    if (H.sync) bossRnd(boss.k);\n    pickZone(true);\n    H.bossIn({ k: boss.k")
+boss = patch(boss, "      pickZone(true);\n      mark = ", "      if (H.sync) bossRnd(boss.k);\n      pickZone(true);\n      mark = ")
+boss = patch(boss, "redAcc -= 1;", "redAcc -= 1; if (H.sync) RR.set(mix3(seed, 0x4ED, boss.k * 4096 + redN++));")
+boss = patch(boss, "x = m + rnd() * (AW - 2 * m); y = m + rnd() * (AH - 2 * m);", "x = m + rndZ() * (AW - 2 * m); y = m + rndZ() * (AH - 2 * m);")
+boss = patch(boss, "C.ZONE_EVERY + (rnd() * 2 - 1)", "C.ZONE_EVERY + (rndZ() * 2 - 1)")
+boss = patch(boss, "let r = rnd() * 2 * (AW + AH);", "let r = rndR() * 2 * (AW + AH);")
+boss = patch(boss, "+ (rnd() * 2 - 1) * 0.12, sp = lv(C.RED_SPEED) * (0.88 + 0.24 * rnd());", "+ (rndR() * 2 - 1) * 0.12, sp = lv(C.RED_SPEED) * (0.88 + 0.24 * rndR());")
 head = "const B = IQBoss, DT = 1 / 120, FW = IQSim.AW, FH = IQSim.AH, HR = B.CONFIG.HITBOX;\n"
 page = read("page.html")
 # Oeffentliches Leaderboard: nur an, wenn db/config.json ausgefuellt ist (BR_DB_CONFIG = andere Datei zum Testen)

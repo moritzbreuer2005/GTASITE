@@ -19,7 +19,9 @@ const Stats = (() => { const KEY = 'br-stats', N = ['Boss-Kugel', 'Rote Kugel', 
     render(box) { box.textContent = ''; const all = S.c.reduce((a, b) => a + b, 0), el = (tag, cl, t, to) => { const x = document.createElement(tag); if (cl) x.className = cl; if (t !== undefined) x.textContent = t; to.append(x); return x; };
       if (!all) { el('p', 'leer', 'Noch keine Tode. Spiel eine Runde.', box); return; }
       N.map((t, i) => [t, S.c[i]]).sort((a, b) => b[1] - a[1]).forEach(([t, v]) => { const r = el('div', 'st', undefined, box); el('span', '', t, r); el('b', '', Math.round(100 * v / all) + ' %', r); const bar = el('i', '', undefined, r); el('i', '', undefined, bar).style.width = 100 * v / all + '%'; });
-      const w = Object.entries(S.b).sort((a, b) => b[1] - a[1])[0]; el('p', 'leer', 'Am h\u00e4ufigsten gestorben bei Boss ' + w[0] + ' (' + w[1] + ' von ' + all + '). ' + S.runs + ' L\u00e4ufe, im Schnitt ' + Math.round(S.sec / Math.max(1, S.runs)) + ' s.', box); } }; })();
+      const w = Object.entries(S.b).sort((a, b) => b[1] - a[1])[0]; el('p', 'leer', 'Am h\u00e4ufigsten gestorben bei Boss ' + w[0] + ' (' + w[1] + ' von ' + all + '). ' + S.runs + ' L\u00e4ufe, im Schnitt ' + Math.round(S.sec / Math.max(1, S.runs)) + ' s. \u00dcbungsl\u00e4ufe z\u00e4hlen hier nicht mit.', box);
+      if (all < 3) return; const k = Math.min(20, Math.max(1, +w[0])), laser = S.c[2] === Math.max(...S.c), row = el('div', 'weak', undefined, box), go = (m, t, main) => { const b = el('button', main ? 'main' : '', t, row); b.onclick = () => practice(m, k); };
+      if (laser) { el('p', 'leer', 'Laser sind dein gr\u00f6\u00dftes Problem. \u00dcb sie am besten einzeln.', box); box.insertBefore(box.lastChild, row); go(5, 'Laser-Training ab Boss ' + k, true); go(1, 'Boss ' + k + ' \u00fcben', false); } else go(1, 'Schwachstelle \u00fcben: Boss ' + k, true); } }; })();
 
 // Merkt sich die letzten 5 Sekunden (60 Bilder je Sekunde) bis zu deinem Tod
 const Rec = (() => { const MAX = 300, F = []; let n = 0, stop = false, play = null, killer = null;
@@ -34,3 +36,13 @@ const Rec = (() => { const MAX = 300, F = []; let n = 0, stop = false, play = nu
       play.i += d * 60 * 0.3; if (play.i > n - 1) { play.i = n - 1; play.hold -= d; if (play.hold <= 0) return null; }
       const f = F[Math.floor(play.i) % MAX], items = []; for (let i = 0, j = 0; i < f.n; i++, j += 6) items.push({ x: f.b[j], y: f.b[j + 1], vx: f.b[j + 2], vy: f.b[j + 3], r: f.b[j + 4], kind: f.b[j + 5] });
       return { boss: f.boss, zone: f.zone, attacks: f.attacks, bullets: { items, n: f.n }, P: f.p, W: f.p, mark: f.m[0], markNext: f.m[1], phase: f.m[2], phaseT: f.m[3], rage: f.m[4], gameTime: f.m[5], zoneIn: f.m[6], np: f.m[7], end: play.i >= n - 1 }; } }; })();
+
+// Geist im Tageslauf: Wege werden je Boss gespeichert (15 Punkte je Sekunde) und laufen ab dem Beginn desselben Bosses mit
+const Ghost = (() => { const A = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_', enc = (v) => { const n = Math.max(0, Math.min(4095, Math.round(v * 6))); return A[n >> 6] + A[n & 63]; };
+  let segs = [], cur = null, t0 = 0, show = null, next = null, ask = 0;
+  function parse(g) { const m = new Map(); let end = 0; for (const s of String(g.data).split(';').slice(0, 400)) { const i = s.indexOf(':'), k = +s.slice(0, i), d = s.slice(i + 1); if (!(k >= 1 && k <= 400) || d.length < 4) continue; const p = []; for (let j = 0; j + 3 < d.length; j += 4) p.push((A.indexOf(d[j]) * 64 + A.indexOf(d[j + 1])) / 6, (A.indexOf(d[j + 2]) * 64 + A.indexOf(d[j + 3])) / 6); m.set(k, p); end = Math.max(end, k); } return m.size ? { name: Board.clean(g.name), score: +g.score || 0, m, end } : null; }
+  return { parse, get next() { return next; }, get show() { return show; }, start(on) { segs = []; cur = null; show = on ? next : null; },
+    rec() { const k = G.boss.k; if (!cur || cur.k !== k) { cur = { k, a: [] }; segs.push(cur); t0 = G.steps; } if ((G.steps - t0) % 8 === 0) cur.a.push(enc(G.P[0].x) + enc(G.P[0].y)); },
+    text() { const s = segs.filter((q) => q.a.length).map((q) => q.k + ':' + q.a.join('')).join(';'); return s.length <= 60000 ? s : null; },
+    async load() { const my = ++ask, d = today(); let g = null; try { g = await World.ghost(d); } catch (e) { return; } if (my === ask) { next = g ? parse(g) : null; $('ghostInfo').textContent = next ? 'Geist: ' + next.name + ' \u00b7 ' + fmt(next.score) : 'Noch kein Geist. Der beste Lauf von heute wird einer.'; } },
+    at() { if (!show || !cur) return null; const p = show.m.get(cur.k); if (!p) return { gone: show.end }; const f = (G.steps - t0) / 8, i = Math.floor(f) * 2, u = f - Math.floor(f), n = p.length; if (i + 3 >= n) return { x: p[n - 2], y: p[n - 1], end: true, dead: cur.k === show.end }; return { x: p[i] + (p[i + 2] - p[i]) * u, y: p[i + 1] + (p[i + 3] - p[i + 1]) * u }; } }; })();

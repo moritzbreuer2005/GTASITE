@@ -70,6 +70,9 @@ function draw(d = 0.016) {
     if (E && foeName) { cx.fillStyle = 'rgba(51,221,255,.75)'; cx.font = '700 11px ' + FONT; cx.textAlign = 'center'; cx.fillText(foeName, q.x, q.y - 22); }
     if (m >= 0 && pos(m).alive && G.phase !== B.OUTRO) circ(pos(m).x, pos(m).y, 17, '#f33', true, 3);
     if (w >= 0 && pos(w).alive) { cx.setLineDash([4, 4]); circ(pos(w).x, pos(w).y, 17, '#f99', true); cx.setLineDash([]); } }
+  const gh = daily() && state === 'play' && $('ghost').checked ? Ghost.at() : null;
+  if (gh && gh.x !== undefined && !(gh.end && !gh.dead)) { if (gh.dead && gh.end) { cx.strokeStyle = 'rgba(255,200,61,.6)'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(gh.x - 6, gh.y - 6); cx.lineTo(gh.x + 6, gh.y + 6); cx.moveTo(gh.x + 6, gh.y - 6); cx.lineTo(gh.x - 6, gh.y + 6); cx.stroke(); } else { circ(gh.x, gh.y, HR, 'rgba(255,200,61,.42)'); circ(gh.x, gh.y, HR, 'rgba(255,200,61,.9)', true, 2); }
+    cx.fillStyle = 'rgba(255,200,61,.7)'; cx.font = '700 11px ' + FONT; cx.textAlign = 'center'; cx.fillText(Ghost.show.name, gh.x, gh.y - 14); }
   dot(p, 0, '#ffffff', d); effects(state === 'pause' ? 0 : d); cx.restore();
   if (banner > 0 && G.phase === B.INTRO) { banner -= d; cx.globalAlpha = Math.max(0, Math.min(1, banner * 1.6, (2 - banner) * 5)); cx.letterSpacing = '6px'; label('BOSS ' + b.k, 84, 32); cx.letterSpacing = '3px'; cx.fillStyle = BOSS_COL[b.color % 8]; cx.font = '700 15px ' + FONT; cx.fillText(b.name, FW / 2, 108); cx.letterSpacing = '0px'; cx.globalAlpha = 1; }
   if ((duo || E) && !p.alive && state === 'play') label('Du bist raus (' + myDeath + '). F\u00e4llt der Boss, bist du wieder dabei.', FH - 18);
@@ -79,6 +82,7 @@ function draw(d = 0.016) {
   cx.fillStyle = '#ddd'; cx.font = '700 14px ' + FONT; cx.letterSpacing = '1px'; cx.textAlign = 'left'; cx.fillText('BOSS ' + b.k + '   ' + b.name + (G.rage > 1 ? '   W\u00dcTEND' : ''), 12, 29); cx.textAlign = 'right'; cx.fillText(((E ? cfg.god : godOn()) ? 'Treffer: ' + hits + '    ' : '') + 'PERFECT ' + G.P[me].perfects + '    ' + Math.floor(G.gameTime) + ' s', FW - 12, 29); cx.letterSpacing = '0px';
   if (state === 'play' && Slow.k < 0.99) { const g = cx.createRadialGradient(FW / 2, FH / 2, 180, FW / 2, FH / 2, 430); g.addColorStop(0, 'rgba(90,150,255,0)'); g.addColorStop(1, 'rgba(90,150,255,' + 0.34 * (1 - Slow.k) + ')'); cx.fillStyle = g; cx.fillRect(0, 0, FW, FH); }
   if (state === 'replay') { label('WIEDERHOLUNG \u00b7 30 % TEMPO', FH - 20, 15); const k = Rec.killer; if (G.end) { circ(p.x, p.y, 22 + 4 * Math.sin(performance.now() / 90), '#ff2e3e', true, 3); if (k) circ(k.x, k.y, k.r + 5, '#ffffff', true, 2); } }
+  if (gh && (gh.gone || gh.end)) { cx.fillStyle = 'rgba(255,200,61,.8)'; cx.font = '700 12px ' + FONT; cx.textAlign = 'right'; cx.fillText(gh.gone && gh.gone < b.k ? 'Du bist weiter als ' + Ghost.show.name + '!' : gh.dead ? Ghost.show.name + ' ist hier gestorben' : Ghost.show.name + ' ist schon bei Boss ' + (b.k + 1), FW - 12, 47); }
   if (E && state === 'play' && waitT > 0.6) label('Warte auf deinen Partner \u2026', 60);
   if (state === 'over') { const r = (E || G).result(); text([fmt(r.score), 'Gestorben durch: ' + cause + '   \u00b7   ' + Math.round(r.time) + ' s   \u00b7   im Kreis ' + Math.round(100 * inZ / Math.max(1, fight)) + ' %', place10 ? 'Platz ' + place10 + ' in deinem Leaderboard!' : 'Klick oder Leertaste = neuer Lauf', place10 ? 'Klick oder Leertaste = neuer Lauf' : 'R = genau denselben Lauf nochmal', Rec.ready ? 'W = deinen Tod in Zeitlupe ansehen' : '']); }
   if (state === 'pause') text(['PAUSE', 'P = weiter']);
